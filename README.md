@@ -12,6 +12,7 @@
 ## 技術說明
 - 樣式：`assets/css/site.css`（RWD，≤860px 使用漢堡選單）
 - 互動：`assets/js/site.js`（選單、快速查看視窗、輪轉卡片、訪客留言）
+- 字型：`assets/fonts/` 為自架 Noto Sans TC（內文）與 Noto Serif TC（標題）子集；HTML 或 site.js 變動推送到 main 後，GitHub Actions（`.github/workflows/fonts.yml`）會自動重新產生子集，不需手動執行 `build-tools/subset_fonts.py`
 - 訪客留言：API 為 Cloudflare Worker `baccarat-comments-api`，資料存於 D1 `baccarat-comments`
   - 新留言預設為 `hidden`，審核後改為 `published`
   - 禁止網址、超連結、LINE ID；使用 Turnstile 人機驗證；同一 IP 10 分鐘內最多 3 則

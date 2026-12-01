@@ -1,0 +1,72 @@
+# 網站文字變動時，自動重新產生中文字型子集，讓新文章的字形和舊文章一致。
+name: 更新字型子集
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.html'
+      - 'assets/js/site.js'
+      - 'assets/css/site.css'
+      - 'build-tools/subset_fonts.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: font-subset
+  cancel-in-progress: false
+
+jobs:
+  subset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安裝工具
+        run: pip install fonttools==4.67.0 brotli beautifulsoup4
+
+      - name: 取得 Google Fonts 原始字型（有快取）
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: build-tools/*.ttf
+          key: noto-tc-wght-v1
+
+      - name: 下載原始字型
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o 'build-tools/NotoSansTC[wght].ttf' 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosanstc/NotoSansTC%5Bwght%5D.ttf'
+          curl -fsSL -o 'build-tools/NotoSerifTC[wght].ttf' 'https://raw.githubusercontent.com/google/fonts/main/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf'
+
+      - name: 產生字型子集
+        run: python3 build-tools/subset_fonts.py
+
+      - name: 有變動就提交
+        id: commit
+        run: |
+          git add assets/fonts
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "字型不需要更新"
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m '自動更新字型子集'
+            git pull --rebase
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 重新發布 GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
