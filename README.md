@@ -16,4 +16,4 @@
 - 訪客留言：API 為 Cloudflare Worker `baccarat-comments-api`，資料存於 D1 `baccarat-comments`
   - 新留言預設為 `hidden`，審核後改為 `published`
   - 禁止網址、超連結、LINE ID；使用 Turnstile 人機驗證；同一 IP 10 分鐘內最多 3 則
-- 外部連結只出現在各頁「資料來源」，皆為 `rel="nofollow noopener"`
+- 外部連結：各頁「資料來源」為 `rel="nofollow noopener"`；內文引用 DG333 的參考連結（合作揭露頁、首頁頁尾、DG／T9 品牌頁）為一般連結，未加 nofollow
